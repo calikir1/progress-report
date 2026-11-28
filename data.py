@@ -28,12 +28,13 @@ class PatchDataset(Dataset):
     """
 
     def __init__(self, npy_dir, scale=2, lr_patch=48, degraded=False,
-                 patches_per_epoch=16000, seed=0, n_images=None):
+                 patches_per_epoch=16000, seed=0, n_images=None, clean_frac=0.0):
         self.files = sorted(Path(npy_dir).glob('*.npy'))
         if n_images:
             self.files = self.files[:n_images]
         assert self.files, f'no .npy files in {npy_dir} (run prepare_data.py)'
         self.scale, self.lr_patch, self.degraded = scale, lr_patch, degraded
+        self.clean_frac = clean_frac   # with degraded=True: fraction of samples left clean
         self.hr_patch = lr_patch * scale
         self.n, self.seed, self.epoch = patches_per_epoch, seed, 0
         self._arrays = None
@@ -65,13 +66,16 @@ class PatchDataset(Dataset):
             hr = hr[::-1, :]
         hr = np.ascontiguousarray(np.rot90(hr, int(rng.integers(4))))
 
-        if self.degraded:
+        clean_sample = self.degraded and rng.random() < self.clean_frac
+        if self.degraded and not clean_sample:
             sb, sn, q = D.sample_params(rng)
             blurred = D.gaussian_blur(hr, sb)                    # blur with real context
             hr, blurred = hr[m:-m, m:-m], blurred[m:-m, m:-m]
             lr = D.imresize(blurred, 1.0 / self.scale)
             lr = D.jpeg(D.add_noise(lr, sn, rng), q)
         else:
+            if self.degraded:                                    # clean sample in a degraded run
+                hr = hr[m:-m, m:-m]
             sb, sn, q = D.CLEAN_PARAMS
             lr = D.imresize(hr, 1.0 / self.scale)
         d = D.normalize_params(sb, sn, q)

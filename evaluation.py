@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from degrade import denormalize_params
+from degrade import denormalize_params, normalize_params, CLEAN_PARAMS
 from imresize import imresize
 from metrics import psnr_y, ssim_y
 from utils import read_rgb
@@ -47,7 +47,12 @@ def evaluate(sr_fn, root, scale, include_clean=True, include_degraded=True, per_
     per_image = []
     for set_name, cond, name, lr_p, hr_p in iter_cases(root, include_clean, include_degraded):
         lr, hr = read_rgb(lr_p), read_rgb(hr_p)
-        sr, d_hat = sr_fn(lr)
+        if cond == 'clean':
+            d_true = normalize_params(*CLEAN_PARAMS)
+        else:
+            t = params[(set_name, cond, name)]
+            d_true = normalize_params(float(t['sigma_blur']), float(t['sigma_noise']), float(t['jpeg_q']))
+        sr, d_hat = sr_fn(lr, d_true)
         p, s = psnr_y(sr, hr, scale), ssim_y(sr, hr, scale)
         row = dict(set=set_name, condition=cond, image=name, psnr=p, ssim=s)
         if d_hat is not None and cond != 'clean':
@@ -75,7 +80,7 @@ def evaluate(sr_fn, root, scale, include_clean=True, include_degraded=True, per_
 
 
 def bicubic_fn(scale):
-    return lambda lr: (imresize(lr, scale), None)
+    return lambda lr, d_true=None: (imresize(lr, scale), None)
 
 
 def model_fn(model, device):
@@ -83,9 +88,12 @@ def model_fn(model, device):
     from data import to_tensor, to_uint8
 
     @torch.no_grad()
-    def fn(lr):
+    def fn(lr, d_true=None):
         x = to_tensor(lr).unsqueeze(0).to(device)
-        out = model(x)
+        if getattr(model, 'oracle', False) and d_true is not None:
+            out = model(x, torch.as_tensor(d_true, dtype=torch.float32, device=device).unsqueeze(0))
+        else:
+            out = model(x)
         d_hat = None
         if isinstance(out, tuple):
             out, d = out

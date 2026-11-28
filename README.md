@@ -37,6 +37,14 @@ python visualize.py --set Set14 --image comic.png --condition clean --methods bi
 
 Benchmark folders may be laid out as `Set5/HR/*.png` or `Set5/*.png`; both work.
 
+## Final experiments
+
+`run_final.ipynb` runs everything for the final report (no Google Drive needed; it backs up `runs/` as a zip):
+
+* `--clean_frac 0.33` with `--degraded`: one third of training samples stay clean, so degradation-aware models also learn when *not* to sharpen.
+* Runs: `degaware_mix`, `edsr_mix` (same mixing, no estimator), `edsr9_mix` (parameter-matched control), `oracle_mix` (true degradation instead of the estimate), `srcnn`, and clean-data ablations `abl_*` (10k iterations).
+* `make_heatmap.py`: PSNR gain over bicubic for each blur x noise condition, one panel per model.
+
 ## Data pipeline
 
 * Training: DIV2K 800 HR images (validation: first 10 DIV2K-valid images, 480x480 center crop).

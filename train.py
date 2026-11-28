@@ -28,6 +28,7 @@ ap.add_argument('--blocks', type=int, default=8)
 ap.add_argument('--channels', type=int, default=64)
 ap.add_argument('--scale', type=int, default=2)
 ap.add_argument('--degraded', action='store_true', help='train on blur/noise/JPEG-degraded LR')
+ap.add_argument('--clean_frac', type=float, default=0.0, help='with --degraded: fraction of clean training samples')
 ap.add_argument('--loss', default='l1', choices=['l1', 'l2'])
 ap.add_argument('--lambda_deg', type=float, default=0.1)
 ap.add_argument('--train_dir', default='data/div2k_train_npy')
@@ -69,7 +70,7 @@ scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
 is_deg_model = args.model in ('degaware', 'oracle')
 
 ds = PatchDataset(args.train_dir, args.scale, args.lr_patch, args.degraded,
-                  args.patches_per_epoch, args.seed, args.n_images)
+                  args.patches_per_epoch, args.seed, args.n_images, args.clean_frac)
 iters_per_epoch = args.patches_per_epoch // args.batch
 print(f'{len(ds.files)} training images | {args.patches_per_epoch} patches/epoch '
       f'= {iters_per_epoch} iterations/epoch | {args.iters / iters_per_epoch:.1f} epochs')
