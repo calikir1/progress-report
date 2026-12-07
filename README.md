@@ -45,6 +45,31 @@ Benchmark folders may be laid out as `Set5/HR/*.png` or `Set5/*.png`; both work.
 * Runs: `degaware_mix`, `edsr_mix` (same mixing, no estimator), `edsr9_mix` (parameter-matched control), `oracle_mix` (true degradation instead of the estimate), `srcnn`, and clean-data ablations `abl_*` (10k iterations).
 * `make_heatmap.py`: PSNR gain over bicubic for each blur x noise condition, one panel per model.
 
+## Final results (2x, PSNR in dB, Y channel)
+
+| Model | Training | Set5 | Set14 | BSD100 | Set5 degraded | Set14 degraded | BSD100 degraded |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Bicubic | - | 33.68 | 30.33 | 29.56 | 29.35 | 27.11 | 26.78 |
+| SRCNN | clean | 36.29 | 32.24 | 31.12 | 29.51 | 27.37 | 26.92 |
+| EDSR-lite | clean | 37.57 | 33.11 | 31.88 | 29.32 | 27.25 | 26.85 |
+| EDSR-lite | mixed | 36.92 | 32.51 | 31.42 | 30.86 | 28.41 | 27.67 |
+| EDSR-lite, 9 blocks | mixed | 37.02 | 32.61 | 31.45 | 30.97 | 28.45 | 27.71 |
+| **Degradation-aware (final)** | mixed | 36.95 | 32.53 | 31.44 | 30.92 | 28.45 | 27.72 |
+| Oracle (true degradation) | mixed | 37.26 | 32.86 | 31.66 | 31.74 | 28.96 | 28.03 |
+
+"Mixed" = one third clean training samples. "Degraded" = mean over the fixed 3x3 blur/noise grid (JPEG 75).
+
+**New data:** 8 of my own phone photos (`phone_eval.py`), downscaled by 2 and super-resolved, mean PSNR vs. the original:
+bicubic 35.78, SRCNN 37.49, EDSR-lite (mixed) 37.51, final model 37.44.
+
+## Reproducing the final experiments
+
+Open `run_final.ipynb` in Colab (T4 GPU) and run it top to bottom; re-run after any disconnect.
+
+* `setup.py` - downloads data and builds the fixed test sets (skips anything already there)
+* `run_all.py` - trains every experiment in order (`--status` shows progress), resumes unfinished runs, backs up after each; `--report` evaluates and makes figures
+* `phone_eval.py` - PSNR/SSIM on your own photos (photos with people or licence plates excluded)
+
 ## Data pipeline
 
 * Training: DIV2K 800 HR images (validation: first 10 DIV2K-valid images, 480x480 center crop).
